@@ -1,0 +1,22 @@
+name: Integrity demo
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify baseline and authorized edit
+        run: |
+          echo enabled=true > sample.conf
+          python integrity.py baseline baseline.json sample.conf
+          python integrity.py check baseline.json
+          echo enabled=false > sample.conf
+          status=0
+          python integrity.py check baseline.json > result.txt || status=$?
+          test "$status" -eq 1
+          grep '^CHANGED ' result.txt
